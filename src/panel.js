@@ -279,11 +279,9 @@ async function runInTab(func, args) {
   // is no guard, since the web tools need it for every site.
   const u = new URL(tab.url);
   if (!cfg.sites.includes(u.origin)) return { error: "not-approved", origin: u.origin };
-  // each injected function ends with an `origins` parameter and checks it before anything else
   try {
     const [res] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: "MAIN", func, args: [...args, cfg.sites] });
     const out = res?.result ?? { error: "empty" };
-    if (out.error === "not-approved") return out;
     if (!out.error) out.base = u.origin + u.pathname + u.search;
     return out;
   } catch (e) {
