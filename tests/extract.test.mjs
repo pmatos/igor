@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 // node tests/extract.test.mjs [path/to/extract.js]
 const { extractRoom } = await import(process.argv[2] ? new URL(process.argv[2], `file://${process.cwd()}/`).href : "../src/extract.js");
 
-const SITES = ["https://chat.example.org"];
-import { ME, NAMES, Ev } from "./fake-event.mjs";
+import { ME, NAMES, SITES, Ev } from "./fake-event.mjs";
 
 function makeWorld({ days, everyMin, members = 3, readIdx = null, extra = [] }) {
   const now = Date.now();
@@ -120,9 +119,8 @@ function makeWorld({ days, everyMin, members = 3, readIdx = null, extra = [] }) 
 {
   makeWorld({ days: 1, everyMin: 60 });
   globalThis.location.origin = "https://evil.example";
-  assert.deepEqual(await extractRoom(10, 0, null, ["https://chat.example.org"]), { error: "not-approved", origin: "https://evil.example" });
-  globalThis.location.origin = "https://chat.example.org";
-  assert.ok(!(await extractRoom(10, 0, null, ["https://chat.example.org"])).error);
+  assert.deepEqual(await extractRoom(10, 0, null, SITES), { error: "not-approved", origin: "https://evil.example" });
+  globalThis.location.origin = SITES[0];
   assert.equal((await extractRoom(10, 0, null)).error, "not-approved", "no origins means not approved");
   console.log("origin check OK");
 }

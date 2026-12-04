@@ -139,7 +139,7 @@
     },
     scripting: {
       // the function runs in this page, so its origin check sees the harness origin, not the fake Element site
-      executeScript: async ({ func, args }) => [{ result: JSON.parse(JSON.stringify(await func(...args.slice(0, -1), [location.origin]))) }],
+      executeScript: async ({ func, args }) => [{ result: JSON.parse(JSON.stringify(await func(...args.with(-1, [location.origin])))) }],
     },
   };
 

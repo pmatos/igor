@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 // node tests/search.test.mjs [path/to/extract.js]
 const { searchRoom } = await import(process.argv[2] ? new URL(process.argv[2], `file://${process.cwd()}/`).href : "../src/extract.js");
 
-const SITES = ["https://chat.example.org"];
-import { ME, Ev } from "./fake-event.mjs";
+import { ME, SITES, Ev } from "./fake-event.mjs";
 
 // n messages, one every 10 min; body(i) decides the text
 function makeWorld({ n, body, encrypted = true, search }) {
@@ -126,12 +125,15 @@ const sortedAsc = (r) => r.messages.every((m, i, a) => !i || a[i - 1].ts <= m.ts
   assert.equal(r.messages[0].body, "new text budget");
   assert.equal(r.messages[0].replyTo, "$e2");
   assert.ok((await searchRoom("!other:example.org", "x", 20, SITES)).error);
-  globalThis.location = { origin: "https://evil.example" };
-  const blocked = await searchRoom("!room:example.org", "budget", 20, ["https://chat.example.org"]);
-  assert.deepEqual(blocked, { error: "not-approved", origin: "https://evil.example" });
-  globalThis.location = { origin: "https://chat.example.org" };
-  assert.ok(!(await searchRoom("!room:example.org", "budget", 20, ["https://chat.example.org"])).error);
-  assert.equal((await searchRoom("!room:example.org", "budget", 20)).error, "not-approved", "no origins means not approved");
   console.log("reply fallback stripped; unknown room errors");
+}
+// the tab may have moved to a site that is not approved
+{
+  makeWorld({ n: 10, body: (i) => `chat ${i}` });
+  globalThis.location = { origin: "https://evil.example" };
+  assert.deepEqual(await searchRoom("!room:example.org", "chat", 20, SITES), { error: "not-approved", origin: "https://evil.example" });
+  globalThis.location = { origin: SITES[0] };
+  assert.equal((await searchRoom("!room:example.org", "chat", 20)).error, "not-approved", "no origins means not approved");
+  console.log("origin check OK");
 }
 console.log("ALL OK");
