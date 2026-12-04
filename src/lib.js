@@ -189,23 +189,21 @@ export function stripHandlers(html) {
   const attr = /([\s/]*)([^\s/>][^\s/>=]*)(?:\s*=\s*(?:"[^"]*"?|'[^']*'?|[^\s>]*))?/y;
   let out = "";
   let last = 0;
-  for (let m; (m = tag.exec(html)); ) {
-    let kept = m[0];
-    let pos = tag.lastIndex;
+  // an attribute run ends only at spaces or slashes before ">" or the end, so the
+  // tag's tail is copied with the text that follows it
+  while (tag.exec(html)) {
+    out += html.slice(last, tag.lastIndex);
     let gap = false;
-    attr.lastIndex = pos;
+    attr.lastIndex = last = tag.lastIndex;
     for (let a; (a = attr.exec(html)); ) {
-      pos = attr.lastIndex;
+      last = attr.lastIndex;
       if (/^on[a-z]+$/i.test(a[2])) gap = true;
       else {
-        kept += gap && !a[1] ? ` ${a[0]}` : a[0];
+        out += gap && !a[1] ? ` ${a[0]}` : a[0];
         gap = false;
       }
     }
-    const close = html.indexOf(">", pos);
-    const end = close < 0 ? html.length : close + 1;
-    out += html.slice(last, m.index) + kept + html.slice(pos, end);
-    last = tag.lastIndex = end;
+    tag.lastIndex = last;
   }
   return out + html.slice(last);
 }
