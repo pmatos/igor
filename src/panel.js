@@ -48,7 +48,7 @@ let cutAt = 0;
 const entries = new WeakMap();
 
 function newChat(roomId) {
-  return { roomId, history: [], log: [], refs: new Map(), refsByNum: new Map(), next: 1, urls: new Set(), anchor: null, pending: [] };
+  return { roomId, history: [], log: [], refs: new Map(), refsByNum: new Map(), next: 1, urls: new Set(), anchor: null, pending: [], hadRoom: false };
 }
 
 async function loadCfg() {
@@ -73,6 +73,7 @@ function save(patch) {
 }
 
 function registerRefs(room) {
+  chat.hadRoom = true;
   if (!/^![^\s/?#]+$/.test(room.roomId ?? "")) return;
   for (const m of room.messages) {
     if (!/^\$[^\s/?#]+$/.test(m.id ?? "")) continue;
@@ -183,6 +184,7 @@ function saveChat() {
     urls: [...chat.urls],
     anchor: chat.anchor,
     pending: chat.pending,
+    hadRoom: chat.hadRoom,
   };
   chrome.storage.session.set({ [key]: value }).catch(async () => {
     // over the session quota: drop the other rooms' chats and the encrypted rooms' part summaries
@@ -205,7 +207,7 @@ async function switchChat(roomId) {
   saveChat();
   chat = newChat(roomId);
   if (saved) {
-    Object.assign(chat, { history: saved.history, log: saved.log, next: saved.next, urls: new Set(saved.urls), anchor: saved.anchor ?? null, pending: saved.pending ?? [] });
+    Object.assign(chat, { history: saved.history, log: saved.log, next: saved.next, urls: new Set(saved.urls), anchor: saved.anchor ?? null, pending: saved.pending ?? [], hadRoom: saved.hadRoom ?? saved.refs.length > 0 });
     for (const r of saved.refs) {
       chat.refs.set(r.id, r);
       chat.refsByNum.set(r.n, r);
@@ -664,11 +666,16 @@ function confirmSearch(query, signal) {
 }
 
 async function runTool(name, args, ctx) {
+  if (ctx.signal.aborted) throw new Error("the user stopped this answer");
   if (name === "web_search") {
     const query = String(args?.query ?? "");
     if (query.length > MAX_QUERY) throw new Error(`queries are limited to ${MAX_QUERY} characters; search with a few keywords`);
     if (++ctx.searches > MAX_SEARCHES) throw new Error(`at most ${MAX_SEARCHES} searches per answer; answer with what you have`);
-    if (cfg.confirmSearch && (ctx.room || ctx.refs.size) && !(await confirmSearch(query, ctx.signal))) throw new Error("the user did not allow this search; answer without searching the web");
+    if (cfg.confirmSearch && (ctx.room || ctx.chat.hadRoom) && !(await confirmSearch(query, ctx.signal))) {
+      if (ctx.signal.aborted) throw new Error("the user stopped this answer before the search was sent");
+      addMsg("error", `Did not search the web for: ${query}`);
+      throw new Error("the user did not allow this search; answer without searching the web");
+    }
     return webSearch(query);
   }
   if (name === "fetch_url") {
@@ -798,7 +805,8 @@ async function ask(text, opts = null) {
   let answered = false;
   cutAt = 0;
   // Clear may swap the chat mid-answer; the rest of this answer stays with the old one
-  const { history, refs } = chat;
+  const answerChat = chat;
+  const { history } = answerChat;
   const before = history.length;
   const shown = addMsg("user", text);
   noteUrls(text);
@@ -845,7 +853,7 @@ async function ask(text, opts = null) {
       skip: room?.messages?.length ?? 0,
       before: room?.messages?.[0]?.ts ?? Infinity,
       searches: 0,
-      refs,
+      chat: answerChat,
       signal: abort.signal,
     };
     if (opts && ctx.room) {
