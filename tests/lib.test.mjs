@@ -53,5 +53,15 @@ assert.equal(stripHandlers('<a title="a onclick=b" href=u>t</a>'), '<a title="a 
 assert.equal(stripHandlers("<img/onerror=alert(1)>"), "<img>");
 assert.equal(stripHandlers('<a href="x"onclick="go()">t</a>'), '<a href="x">t</a>');
 assert.equal(stripHandlers("<one onx=1>a < set one = 5 > c</one>"), "<one>a < set one = 5 > c</one>");
+assert.equal(stripHandlers('<script onload="x"src="y">1</script>'), '<script src="y">1</script>');
+assert.equal(stripHandlers('<a onclick=f("x") href=y>t</a>'), "<a href=y>t</a>");
+assert.equal(stripHandlers("<a href=x' onclick=y>t</a>"), "<a href=x'>t</a>");
+assert.equal(stripHandlers("<a title=it's>set once = 5, don't</a>"), "<a title=it's>set once = 5, don't</a>");
+assert.equal(stripHandlers('<a title="x onclick=y'), '<a title="x onclick=y');
+for (const s of ["<a " + "on".repeat(1e5) + ">", "<a onclick=x" + " ".repeat(1e5) + ">", '<a"b" '.repeat(2e4) + "'", "<a" + "x".repeat(1e5) + "'"]) {
+  const t = performance.now();
+  stripHandlers(s);
+  assert.ok(performance.now() - t < 500, "stripHandlers stays linear");
+}
 console.log("stripHandlers OK");
 console.log("ALL OK");

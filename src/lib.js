@@ -182,11 +182,30 @@ export function parseButtons(text) {
 
 // Inline on* handlers in fetched pages trip the extension CSP even in an inert
 // DOMParser document, so drop them. Only inside tags: page text such as
-// "set one = 5" must survive.
+// "set one = 5" must survive. One linear forward pass using the tokenizer's
+// rules: quotes delimit only right after "=", unquoted values end at space or ">".
 export function stripHandlers(html) {
-  return html.replace(/(<[a-z][^\s/>]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/gi, (tag, name, rest) =>
-    /on[a-z]+\s*=/i.test(rest)
-      ? `${name}${rest.replace(/[\s/]*([^\s"'<>/=]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]*))?/g, (attr, k) => (/^on[a-z]+$/i.test(k) ? "" : attr))}>`
-      : tag,
-  );
+  const tag = /<[a-z][^\s/>]*/gi;
+  const attr = /([\s/]*)([^\s/>][^\s/>=]*)(?:\s*=\s*(?:"[^"]*"?|'[^']*'?|[^\s>]*))?/y;
+  let out = "";
+  let last = 0;
+  for (let m; (m = tag.exec(html)); ) {
+    let kept = m[0];
+    let pos = tag.lastIndex;
+    let gap = false;
+    attr.lastIndex = pos;
+    for (let a; (a = attr.exec(html)); ) {
+      pos = attr.lastIndex;
+      if (/^on[a-z]+$/i.test(a[2])) gap = true;
+      else {
+        kept += gap && !a[1] ? ` ${a[0]}` : a[0];
+        gap = false;
+      }
+    }
+    const close = html.indexOf(">", pos);
+    const end = close < 0 ? html.length : close + 1;
+    out += html.slice(last, m.index) + kept + html.slice(pos, end);
+    last = tag.lastIndex = end;
+  }
+  return out + html.slice(last);
 }
