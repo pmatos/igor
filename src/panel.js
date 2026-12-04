@@ -48,7 +48,7 @@ let cutAt = 0;
 const entries = new WeakMap();
 
 function newChat(roomId) {
-  return { roomId, history: [], log: [], refs: new Map(), refsByNum: new Map(), next: 1, urls: new Set(), anchor: null, pending: [], hadRoom: false };
+  return { roomId, history: [], log: [], refs: new Map(), refsByNum: new Map(), next: 1, urls: new Set(), anchor: null, pending: [] };
 }
 
 async function loadCfg() {
@@ -73,7 +73,6 @@ function save(patch) {
 }
 
 function registerRefs(room) {
-  chat.hadRoom = true;
   if (!/^![^\s/?#]+$/.test(room.roomId ?? "")) return;
   for (const m of room.messages) {
     if (!/^\$[^\s/?#]+$/.test(m.id ?? "")) continue;
@@ -184,7 +183,6 @@ function saveChat() {
     urls: [...chat.urls],
     anchor: chat.anchor,
     pending: chat.pending,
-    hadRoom: chat.hadRoom,
   };
   chrome.storage.session.set({ [key]: value }).catch(async () => {
     // over the session quota: drop the other rooms' chats and the encrypted rooms' part summaries
@@ -207,7 +205,7 @@ async function switchChat(roomId) {
   saveChat();
   chat = newChat(roomId);
   if (saved) {
-    Object.assign(chat, { history: saved.history, log: saved.log, next: saved.next, urls: new Set(saved.urls), anchor: saved.anchor ?? null, pending: saved.pending ?? [], hadRoom: saved.hadRoom ?? saved.refs.length > 0 });
+    Object.assign(chat, { history: saved.history, log: saved.log, next: saved.next, urls: new Set(saved.urls), anchor: saved.anchor ?? null, pending: saved.pending ?? [] });
     for (const r of saved.refs) {
       chat.refs.set(r.id, r);
       chat.refsByNum.set(r.n, r);
@@ -642,23 +640,22 @@ async function findMessages(roomId, query) {
 const MAX_QUERY = 150;
 const MAX_SEARCHES = 5;
 
-// Once room messages are in the chat, a steered model can paste some of them into a
-// query, which goes to Brave. The user sees the query before it is sent.
+// The user sees the query before it is sent: true for Search, false for Skip, and
+// a rejection if the answer is stopped first.
 function confirmSearch(query, signal) {
-  return new Promise((resolve) => {
-    if (signal.aborted) return resolve(false);
+  return new Promise((resolve, reject) => {
     const div = notice(`Search the web for: ${query}`, "tool");
-    const done = (ok) => {
+    const done = (settle, value) => {
       signal.removeEventListener("abort", onAbort);
       div.remove();
-      resolve(ok);
+      settle(value);
     };
-    const onAbort = () => done(false);
+    const onAbort = () => done(reject, new Error("the user stopped this answer before the search was sent"));
     for (const [label, ok] of [["Search", true], ["Skip", false]]) {
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = label;
-      b.addEventListener("click", () => done(ok));
+      b.addEventListener("click", () => done(resolve, ok));
       div.append(" ", b);
     }
     signal.addEventListener("abort", onAbort);
@@ -671,8 +668,8 @@ async function runTool(name, args, ctx) {
     const query = String(args?.query ?? "");
     if (query.length > MAX_QUERY) throw new Error(`queries are limited to ${MAX_QUERY} characters; search with a few keywords`);
     if (++ctx.searches > MAX_SEARCHES) throw new Error(`at most ${MAX_SEARCHES} searches per answer; answer with what you have`);
-    if (cfg.confirmSearch && (ctx.room || ctx.chat.hadRoom) && !(await confirmSearch(query, ctx.signal))) {
-      if (ctx.signal.aborted) throw new Error("the user stopped this answer before the search was sent");
+    // next > 1: the chat has numbered room messages, kept with the saved chat even when uncited
+    if (cfg.confirmSearch && (ctx.room || ctx.chat.next > 1) && !(await confirmSearch(query, ctx.signal))) {
       addMsg("error", `Did not search the web for: ${query}`);
       throw new Error("the user did not allow this search; answer without searching the web");
     }
