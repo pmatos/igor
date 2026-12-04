@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-const { escapeHtml, isLocalUrl, markdownToHtml, messagesSize, normUrl, parseButtons, refusal, splitParts } = await import("../src/lib.js");
+import { escapeHtml, isLocalUrl, markdownToHtml, messagesSize, normUrl, parseButtons, refusal, splitParts } from "../src/lib.js";
 
 for (const u of [
   "http://127.0.0.1/", "http://2130706433/", "http://0x7f.1/", "http://[::1]/", "http://[::ffff:127.0.0.1]/",
@@ -25,7 +25,7 @@ assert.ok(!md.includes("<script"), "raw tags are escaped");
 assert.ok(!md.includes("<a "), "model-written links stay text");
 assert.ok(md.includes("<li>one") && md.includes("<b>bold</b>") && md.includes("<i>it</i>") && md.includes("<code>code &lt;b&gt;</code>"));
 assert.ok(md.includes("<pre><code>fenced &lt;i&gt;\n</code></pre>"));
-assert.ok(!markdownToHtml("\0" + "0" + "\0").includes("undefined"), "forged placeholders are dropped");
+for (const forged of ["<0>", "\0" + "0" + "\0"]) assert.ok(!markdownToHtml(forged).includes("undefined"), "placeholders cannot be forged");
 console.log("markdown OK");
 
 const { buttons, bad } = parseButtons("Day | 1d | Summarize {period}\nMentions | 7d mentions | Which need me?\nUnread | unread | What did I miss?\nbroken | 3x | prompt\nno prompt | 1d\n\n");

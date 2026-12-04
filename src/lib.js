@@ -29,7 +29,8 @@ function inlineMarkdown(s) {
 // plain text: a click on one would send whatever the model put in the URL.
 export function markdownToHtml(text) {
   const blocks = [];
-  const src = escapeHtml(text.replaceAll("\0", "")).replace(/```(?:\w*)\n?([\s\S]*?)```/g, (_, code) => `\0${blocks.push(code) - 1}\0`);
+  // escaped text has no "<", so a <N> placeholder cannot be forged
+  const src = escapeHtml(text).replace(/```(?:\w*)\n?([\s\S]*?)```/g, (_, code) => `<${blocks.push(code) - 1}>`);
   const out = [];
   let para = [];
   const lists = [];
@@ -42,10 +43,10 @@ export function markdownToHtml(text) {
   };
   for (const line of src.split("\n")) {
     const item = line.match(/^(\s*)(?:[*+-]|(\d+)[.)])\s+(.*)$/);
-    if (/^\s*(?:[-*_]\s*){3,}$/.test(line) || /^\s*\0\d+\0\s*$/.test(line) || /^#{1,6}\s/.test(line)) {
+    if (/^\s*(?:[-*_]\s*){3,}$/.test(line) || /^\s*<\d+>\s*$/.test(line) || /^#{1,6}\s/.test(line)) {
       flush();
       closeLists();
-      if (line.includes("\0")) out.push(line.trim());
+      if (line.includes("<")) out.push(line.trim());
       else if (line.startsWith("#")) out.push(`<div class="h">${inlineMarkdown(line.replace(/^#+\s+/, ""))}</div>`);
       else out.push("<hr>");
     } else if (item) {
@@ -73,7 +74,7 @@ export function markdownToHtml(text) {
   }
   flush();
   closeLists();
-  return out.join("").replace(/\0(\d+)\0/g, (_, i) => `<pre><code>${blocks[i]}</code></pre>`);
+  return out.join("").replace(/<(\d+)>/g, (_, i) => `<pre><code>${blocks[i]}</code></pre>`);
 }
 
 function replyMarker(m) {
