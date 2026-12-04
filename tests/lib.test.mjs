@@ -8,7 +8,7 @@ for (const u of [
   "http://metadata.google.internal/", "http://127.0.0.1.nip.io/", "http://0/", "http://[fd00::1]/", "http://[fe80::1]/",
   "http://myhost/", "http://198.18.0.1/", "http://198.19.255.1/", "http://192.0.0.1/",
   "http://224.0.0.1/", "http://255.255.255.255/", "http://240.0.0.1/", "http://198.18.128.1/", "http://192.0.0.255/",
-  "http://[::7f00:1]/", "http://[::ffff:7f00:1]/", "http://[64:ff9b::7f00:1]/", "http://[2002:7f00:1::]/", "http://[fec0::1]/", "http://[ff02::1]/",
+  "http://[::7f00:1]/", "http://[::ffff:7f00:1]/", "http://[64:ff9b::7f00:1]/", "http://[2002:7f00:1::]/", "http://[fec0::1]/", "http://[ff02::1]/", "http://[0:0:bbe0::20f]/",
 ]) assert.ok(isLocalUrl(u), `${u} should be local`);
 
 for (const u of ["http://example.com/", "https://news.example.org/a?b=1", "http://8.8.8.8/", "http://198.20.0.1/", "http://198.17.255.255/", "http://223.255.255.1/", "http://[2606:4700::1111]/", "http://[fe8::1]/", "http://[fc0::1]/", "http://192.0.1.1/", "https://sub.nip.io.example.com/"]) {

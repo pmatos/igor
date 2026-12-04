@@ -1143,14 +1143,14 @@ el.grant.addEventListener("click", async () => {
   showSites();
   refreshInfo();
 });
-$("forget-sites").addEventListener("click", async () => {
+$("forget-sites").addEventListener("click", () => {
   const origins = cfg.sites.map((o) => `${o}/*`);
   save({ sites: [] });
   showSites();
   refreshInfo();
   // optional permissions can be given back; access to all sites, if granted, stays
   if (origins.length) {
-    await chrome.permissions.remove({ origins }).catch((e) => notice(`Could not give back access to ${origins.join(", ")}: ${e.message ?? e}`));
+    chrome.permissions.remove({ origins }).catch((e) => notice(`Could not give back access to ${origins.join(", ")}: ${e.message ?? e}`));
   }
 });
 
