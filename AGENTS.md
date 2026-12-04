@@ -9,7 +9,7 @@ Igor is a Manifest V3 Chrome extension: a side-panel chat with a local Ollama mo
 - `src/extract.js` — `extractRoom(limit, since)` and `searchRoom(roomId, query, limit)`; injected into the Element tab with `world: "MAIN"`, so each must stay self-contained (no imports, no shared helpers, no closures over module state)
 - `src/lib.js` — pure functions of the panel (address guard, markdown, button parsing, part splitting); no DOM or `chrome.*`, so Node tests can import it. Put new logic that needs a test here
 - `src/panel.{html,css,js}` — chat UI, model picker, Ollama streaming, tool-call loop, web tools
-- `tests/` — Node tests for the injected functions, and a browser harness that runs the real panel against fakes
+- `tests/` — Node tests for the injected functions and `src/lib.js`, and a browser harness that runs the real panel against fakes
 
 ## Conventions
 
