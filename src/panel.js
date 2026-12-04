@@ -1149,7 +1149,9 @@ $("forget-sites").addEventListener("click", async () => {
   showSites();
   refreshInfo();
   // optional permissions can be given back; access to all sites, if granted, stays
-  if (origins.length) await chrome.permissions.remove({ origins }).catch(() => {});
+  if (origins.length) {
+    await chrome.permissions.remove({ origins }).catch((e) => notice(`Could not give back access to ${origins.join(", ")}: ${e.message ?? e}`));
+  }
 });
 
 chrome.tabs.onActivated.addListener(refreshInfo);

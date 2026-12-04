@@ -11,7 +11,7 @@ for (const u of [
   "http://[::7f00:1]/", "http://[::ffff:7f00:1]/", "http://[64:ff9b::7f00:1]/", "http://[2002:7f00:1::]/", "http://[fec0::1]/", "http://[ff02::1]/",
 ]) assert.ok(isLocalUrl(u), `${u} should be local`);
 
-for (const u of ["http://example.com/", "https://news.example.org/a?b=1", "http://8.8.8.8/", "http://198.20.0.1/", "http://198.17.255.255/", "http://223.255.255.1/", "http://[2606:4700::1111]/", "http://192.0.1.1/", "https://sub.nip.io.example.com/"]) {
+for (const u of ["http://example.com/", "https://news.example.org/a?b=1", "http://8.8.8.8/", "http://198.20.0.1/", "http://198.17.255.255/", "http://223.255.255.1/", "http://[2606:4700::1111]/", "http://[fe8::1]/", "http://[fc0::1]/", "http://192.0.1.1/", "https://sub.nip.io.example.com/"]) {
   assert.equal(refusal(u), null, `${u} should be allowed`);
 }
 assert.match(refusal("https://example.com:8443/"), /port/);
